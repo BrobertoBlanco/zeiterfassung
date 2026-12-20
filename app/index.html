@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#185fa5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zeiterfassung">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Zeiterfassung</title>
+<style>
+:root{--bg:#faf9f5;--card:#fff;--tx:#1f1e1d;--tx2:#6b6a66;--bd:#d9d6cc;--ac:#185fa5;--pos:#3b6d11;--neg:#a32d2d;--sub:#f1efe8}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding:12px 12px calc(24px + env(safe-area-inset-bottom))}
+.wrap{max-width:640px;margin:0 auto}
+header{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+h1{font-size:20px;font-weight:600;margin:0;flex:1}
+h1 small{display:block;font-size:13px;font-weight:400;color:var(--tx2)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.row{display:flex;gap:8px;align-items:center}
+label{font-size:13px;color:var(--tx2);display:block;margin-bottom:2px}
+input,select{font:inherit;font-size:16px;color:var(--tx);background:#fff;border:1px solid var(--bd);border-radius:8px;padding:8px;width:100%;min-height:42px}
+input:focus,select:focus{outline:2px solid var(--ac)}
+button{font:inherit;color:var(--tx);background:#fff;border:1px solid var(--bd);border-radius:8px;padding:8px 14px;min-height:42px;cursor:pointer}
+button:active{background:var(--sub)}
+button.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+button.del{color:var(--neg)}
+button.gross{width:100%;font-size:17px;font-weight:600;min-height:50px}
+#wk{font-weight:600}
+#wkr{font-size:13px;color:var(--tx2)}
+.tag{padding:10px 12px}
+.tag.heute{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
+.tag.we{background:#fcfbf8}
+.tagkopf{display:flex;align-items:baseline;gap:8px}
+.tagkopf b{flex:1;font-weight:600}
+.tagkopf b small{font-weight:400;color:var(--tx2)}
+.zahl{font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
+.zahl small{color:var(--tx2)}
+.zeile{display:flex;gap:8px;align-items:center;width:100%;text-align:left;margin-top:6px;background:var(--sub);border-color:transparent;padding:8px 10px}
+.zeile span{flex:1}
+.zeile em{font-style:normal;color:var(--tx2);font-size:13px;display:block}
+.neu{margin-top:6px;width:100%;color:var(--ac);border-style:dashed}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.m{background:var(--sub);border-radius:8px;padding:10px}
+.m .l{font-size:13px;color:var(--tx2)}
+.m .v{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.m input{min-height:36px;padding:4px 8px;font-size:18px;font-weight:600}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+.hint{font-size:12px;color:var(--tx2);margin:8px 0 0}
+.fehler{color:var(--neg);font-size:14px;margin:8px 0 0}
+.fehler:empty{display:none}
+.ok{color:var(--pos);font-size:14px;margin:8px 0 0}
+.ok:empty{display:none}
+dialog{border:none;border-radius:14px;padding:16px;width:min(560px,calc(100vw - 16px));max-height:calc(100vh - 24px);overflow:auto;color:var(--tx)}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+dialog h2{font-size:18px;margin:0 0 10px}
+.feld{margin-bottom:10px}
+.zwei{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.knoepfe{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.knoepfe .pri{flex:1}
+pre{background:var(--sub);border-radius:8px;padding:8px;font-size:11px;line-height:1.35;overflow:auto;max-height:40vh;white-space:pre}
+.status{font-size:13px;color:var(--tx2);margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Zeiterfassung<small id="wer">noch nicht eingerichtet</small></h1>
+  <button id="btnEinst" aria-label="Einstellungen">⚙ Einstellungen</button>
+</header>
+
+<div class="card">
+  <div class="row">
+    <button id="prev" aria-label="Vorherige Woche">&larr;</button>
+    <div style="flex:1;text-align:center"><div id="wk"></div><div id="wkr"></div></div>
+    <button id="next" aria-label="Nächste Woche">&rarr;</button>
+    <button id="heute">Heute</button>
+  </div>
+</div>
+
+<div id="tage"></div>
+
+<div class="card">
+  <div class="grid">
+    <div class="m"><div class="l">Ist</div><div class="v" id="sIst">0.00</div></div>
+    <div class="m"><div class="l">Soll</div><div class="v" id="sSoll">0.00</div></div>
+    <div class="m"><div class="l">Saldo Woche</div><div class="v" id="sSaldo">0.00</div></div>
+    <div class="m"><label class="l" for="uebertrag">Übertrag</label><input id="uebertrag" inputmode="decimal" autocomplete="off"></div>
+  </div>
+  <div class="m" style="margin-top:8px"><div class="l">Saldo inkl. Übertrag</div><div class="v" id="sTotal">0.00</div></div>
+  <p class="hint" id="uebHinweis"></p>
+  <div class="fehler" id="uebFehler"></div>
+</div>
+
+<div class="card">
+  <button class="pri gross" id="btnSenden">Woche senden</button>
+  <div class="status" id="sendStatus"></div>
+  <p class="hint">Alle Werte in Stunden, dezimal. Die Daten bleiben nur auf diesem Handy. Die gesendeten Wochendateien sind die Sicherung.</p>
+</div>
+</div>
+
+<!-- Zeile bearbeiten -->
+<dialog id="dlgZeile">
+  <form method="dialog" id="formZeile" novalidate>
+    <h2 id="zTitel">Zeile</h2>
+    <div class="feld"><label for="zArt">Art</label>
+      <select id="zArt">
+        <option value="arbeit">Arbeit</option>
+        <option value="ferien">Ferien</option>
+        <option value="krank">Krank</option>
+        <option value="feiertag">Feiertag</option>
+        <option value="kompensation">Kompensation (Überzeit abbauen)</option>
+      </select></div>
+    <div id="zZeiten">
+      <div class="zwei feld">
+        <div><label for="zBeginn">Beginn</label><input id="zBeginn" type="time" step="60"></div>
+        <div><label for="zEnde">Ende</label><input id="zEnde" type="time" step="60"></div>
+      </div>
+      <div class="zwei feld">
+        <div><label for="zPv">Pause von</label><input id="zPv" type="time" step="60"></div>
+        <div><label for="zPb">Pause bis</label><input id="zPb" type="time" step="60"></div>
+      </div>
+      <div class="feld"><label for="zAuftrag">Auftrag</label><input id="zAuftrag" list="auftraege" autocomplete="off" placeholder="z. B. A-1023"></div>
+    </div>
+    <div class="feld"><label for="zNotiz">Notiz</label><input id="zNotiz" autocomplete="off" placeholder="z. B. Werkstatt"></div>
+    <div class="fehler" id="zFehler" role="alert"></div>
+    <div class="knoepfe">
+      <button type="button" class="pri" id="zSpeichern">Speichern</button>
+      <button type="button" id="zAbbrechen">Abbrechen</button>
+      <button type="button" class="del" id="zLoeschen">Löschen</button>
+    </div>
+  </form>
+</dialog>
+<datalist id="auftraege"></datalist>
+
+<!-- Einstellungen -->
+<dialog id="dlgEinst">
+  <form method="dialog" novalidate>
+    <h2>Einstellungen</h2>
+    <div class="feld"><label for="eName">Vor- und Nachname</label><input id="eName" autocomplete="name"></div>
+    <div class="zwei feld">
+      <div><label for="eKuerzel">Kürzel</label><input id="eKuerzel" autocapitalize="characters" maxlength="5" placeholder="z. B. RI"></div>
+      <div><label for="eSoll">Tagessoll (Std.)</label><input id="eSoll" inputmode="decimal" placeholder="8.4"></div>
+    </div>
+    <div class="feld"><label for="eMail">Mail-Adresse Büro (für «Woche senden»)</label><input id="eMail" type="email" autocomplete="email" placeholder="freiwillig"></div>
+    <div class="fehler" id="eFehler" role="alert"></div>
+    <div class="knoepfe">
+      <button type="button" class="pri" id="eSpeichern">Speichern</button>
+      <button type="button" id="eAbbrechen">Abbrechen</button>
+    </div>
+    <hr style="border:none;border-top:1px solid var(--bd);margin:16px 0">
+    <label for="eDatei">Gesendete Wochendatei wieder einlesen (z. B. nach Handywechsel)</label>
+    <input id="eDatei" type="file" accept=".md,.txt,text/markdown,text/plain">
+    <div class="fehler" id="eDateiFehler" role="alert"></div>
+    <div class="ok" id="eDateiOk"></div>
+  </form>
+</dialog>
+
+<!-- Senden -->
+<dialog id="dlgSenden">
+  <h2>Woche senden</h2>
+  <p style="margin:0 0 6px">Datei: <b id="dName"></b></p>
+  <div class="fehler" id="dWarnung"></div>
+  <pre id="dVorschau"></pre>
+  <div class="knoepfe">
+    <button type="button" class="pri" id="dTeilen" autofocus>Senden …</button>
+    <button type="button" id="dZu">Schliessen</button>
+  </div>
+  <div class="status" id="dStatus"></div>
+  <p class="hint" id="dHilfe">Im Teilen-Menü die Mail-App wählen, die Adresse des Büros eintragen und senden.</p>
+</dialog>
+
+<script src="../zeitformat.js"></script>
+<script src="app-logik.js"></script>
+<script>
+'use strict';
+var Z = window.Zeitformat, L = window.AppLogik;
+var KURZ = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+var ARTNAME = { arbeit: 'Arbeit', ferien: 'Ferien', krank: 'Krank', feiertag: 'Feiertag', kompensation: 'Kompensation' };
+var $ = function (id) { return document.getElementById(id); };
+
+var speicher = L.ladeSpeicher(leseRoh());
+var woche = Z.wocheVonDatum(Z.datumText(new Date()));
+var bearbeitung = null; // {datum, index}
+
+function leseRoh() { try { return localStorage.getItem(L.SCHLUESSEL); } catch (e) { return null; } }
+function sichern() {
+  try { localStorage.setItem(L.SCHLUESSEL, JSON.stringify(speicher)); return true; }
+  catch (e) { alert('Speichern auf dem Handy ist fehlgeschlagen. Ist der private Modus aktiv?'); return false; }
+}
+if (navigator.storage && navigator.storage.persist) { try { navigator.storage.persist(); } catch (e) {} }
+
+function r2(x) { return (Math.round(x * 100) / 100).toFixed(2); }
+function sg(x) { return (x > 0.004 ? '+' : '') + r2(x); }
+function farbe(el, x) { el.classList.remove('pos', 'neg'); if (x > 0.004) el.classList.add('pos'); else if (x < -0.004) el.classList.add('neg'); }
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function dmy(d) { return d.slice(8, 10) + '.' + d.slice(5, 7) + '.'; }
+function minText(min) { return Math.floor(min / 60) + ':' + (min % 60 < 10 ? '0' : '') + (min % 60); }
+
+function zeichne() {
+  var e = speicher.einstellungen;
+  $('wer').textContent = L.istEingerichtet(speicher) ? e.name + ' (' + e.kuerzel + ') · Soll ' + L.zahlText(e.tagessoll) + ' Std./Tag' : 'noch nicht eingerichtet';
+  var tage = Z.tageDerWoche(woche);
+  $('wk').textContent = 'KW ' + woche.slice(7) + ' / ' + woche.slice(0, 4);
+  $('wkr').textContent = dmy(tage[0]) + ' – ' + dmy(tage[6]) + tage[6].slice(0, 4);
+  var r = L.rechneWoche(speicher, woche);
+  var heute = Z.datumText(new Date());
+  var html = '';
+  tage.forEach(function (d, i) {
+    var t = r.tage[d];
+    var zeilen = L.zeilenDesTages(speicher, d);
+    html += '<div class="card tag' + (d === heute ? ' heute' : '') + (i > 4 ? ' we' : '') + '" data-tag="' + d + '">';
+    html += '<div class="tagkopf"><b>' + KURZ[i] + ' <small>' + dmy(d) + '</small></b>';
+    html += '<span class="zahl">' + r2(t.ist) + ' <small>/ ' + r2(t.soll) + '</small> <span class="' + (t.saldo > 0.004 ? 'pos' : t.saldo < -0.004 ? 'neg' : '') + '">' + sg(t.saldo) + '</span></span></div>';
+    zeilen.forEach(function (z, k) {
+      var titel, unter = [];
+      if (z.art === 'arbeit') {
+        titel = z.beginn + '–' + z.ende;
+        if (z.pause_von) unter.push('Pause ' + z.pause_von + '–' + z.pause_bis);
+        if (z.auftrag) unter.push(z.auftrag);
+      } else titel = ARTNAME[z.art];
+      if (z.notiz) unter.push(z.notiz);
+      var min = Z.minutenDerZeile(z);
+      html += '<button class="zeile" data-tag="' + d + '" data-i="' + k + '"><span>' + esc(titel) +
+        (unter.length ? '<em>' + esc(unter.join(' · ')) + '</em>' : '') + '</span>' +
+        (z.art === 'arbeit' ? '<span class="zahl" style="flex:none">' + r2(min / 60) + '</span>' : '') + '</button>';
+    });
+    html += '<button class="neu" data-neu="' + d + '">+ Zeile</button></div>';
+  });
+  $('tage').innerHTML = html;
+
+  $('sIst').textContent = r2(r.ist);
+  $('sSoll').textContent = r2(r.soll);
+  $('sSaldo').textContent = sg(r.saldo); farbe($('sSaldo'), r.saldo);
+  $('sTotal').textContent = sg(r.saldoMitUebertrag); farbe($('sTotal'), r.saldoMitUebertrag);
+  var ueb = L.uebertragFuer(speicher, woche);
+  if (document.activeElement !== $('uebertrag')) $('uebertrag').value = L.zahlText(ueb);
+  $('uebHinweis').textContent = L.uebertragIstVonHand(speicher, woche)
+    ? 'Übertrag von Hand gesetzt. Feld leeren = automatisch aus der Vorwoche.'
+    : 'Übertrag automatisch aus der Vorwoche. Bei Bedarf überschreiben (z. B. Stand vom Büro).';
+  var g = speicher.gesendet[woche];
+  $('sendStatus').textContent = g ? 'Zuletzt gesendet: ' + g.replace('T', ' um ') : 'Diese Woche wurde noch nicht gesendet.';
+
+  // Auftragsliste fuer schnelle Eingabe
+  var auf = {};
+  Object.keys(speicher.tage).forEach(function (d) { speicher.tage[d].forEach(function (z) { if (z.auftrag) auf[z.auftrag] = 1; }); });
+  $('auftraege').innerHTML = Object.keys(auf).sort().map(function (a) { return '<option value="' + esc(a) + '">'; }).join('');
+}
+
+// ---------- Zeile bearbeiten ----------
+function zeitenZeigen() { $('zZeiten').style.display = $('zArt').value === 'arbeit' ? '' : 'none'; }
+function oeffneZeile(datum, index) {
+  bearbeitung = { datum: datum, index: index };
+  var z = index === null ? L.vorschlag(speicher, datum) : L.zeilenDesTages(speicher, datum)[index];
+  var i = Z.tageDerWoche(Z.wocheVonDatum(datum)).indexOf(datum);
+  $('zTitel').textContent = (index === null ? 'Neue Zeile · ' : 'Zeile · ') + KURZ[i] + ' ' + dmy(datum);
+  $('zArt').value = z.art || 'arbeit';
+  $('zBeginn').value = z.beginn || ''; $('zEnde').value = z.ende || '';
+  $('zPv').value = z.pause_von || ''; $('zPb').value = z.pause_bis || '';
+  $('zAuftrag').value = z.auftrag || ''; $('zNotiz').value = z.notiz || '';
+  $('zLoeschen').style.display = index === null ? 'none' : '';
+  $('zFehler').textContent = '';
+  zeitenZeigen();
+  $('dlgZeile').showModal();
+}
+function speichereZeile() {
+  var z = { art: $('zArt').value, beginn: $('zBeginn').value, ende: $('zEnde').value, pause_von: $('zPv').value,
+    pause_bis: $('zPb').value, auftrag: $('zAuftrag').value, notiz: $('zNotiz').value };
+  var r = L.speichereZeile(speicher, bearbeitung.datum, bearbeitung.index, z);
+  if (!r.ok) { $('zFehler').textContent = r.meldungen.join(' '); return; }
+  sichern(); $('dlgZeile').close(); zeichne();
+}
+$('zArt').addEventListener('change', zeitenZeigen);
+$('zSpeichern').addEventListener('click', speichereZeile);
+$('zAbbrechen').addEventListener('click', function () { $('dlgZeile').close(); });
+$('zLoeschen').addEventListener('click', function () {
+  if (!confirm('Diese Zeile löschen?')) return;
+  L.loescheZeile(speicher, bearbeitung.datum, bearbeitung.index); sichern(); $('dlgZeile').close(); zeichne();
+});
+$('tage').addEventListener('click', function (ev) {
+  var b = ev.target.closest('button'); if (!b) return;
+  if (!L.istEingerichtet(speicher)) { oeffneEinst(); return; }
+  if (b.dataset.neu) oeffneZeile(b.dataset.neu, null);
+  else if (b.dataset.i !== undefined) oeffneZeile(b.dataset.tag, parseInt(b.dataset.i, 10));
+});
+
+// ---------- Uebertrag ----------
+$('uebertrag').addEventListener('change', function () {
+  var r = L.setzeUebertrag(speicher, woche, $('uebertrag').value);
+  $('uebFehler').textContent = r.ok ? '' : r.meldung;
+  if (r.ok) { sichern(); zeichne(); }
+});
+
+// ---------- Einstellungen ----------
+function oeffneEinst() {
+  var e = speicher.einstellungen;
+  $('eName').value = e.name; $('eKuerzel').value = e.kuerzel; $('eSoll').value = L.zahlText(e.tagessoll); $('eMail').value = e.mail || '';
+  $('eFehler').textContent = ''; $('eDateiFehler').textContent = ''; $('eDateiOk').textContent = '';
+  $('eAbbrechen').style.display = L.istEingerichtet(speicher) ? '' : 'none';
+  $('dlgEinst').showModal();
+}
+$('btnEinst').addEventListener('click', oeffneEinst);
+$('eKuerzel').addEventListener('input', function () { this.value = this.value.toUpperCase(); });
+$('eSpeichern').addEventListener('click', function () {
+  var r = L.setzeEinstellungen(speicher, { name: $('eName').value, kuerzel: $('eKuerzel').value, tagessoll: $('eSoll').value, mail: $('eMail').value });
+  if (!r.ok) { $('eFehler').textContent = r.meldungen.join(' '); return; }
+  sichern(); $('dlgEinst').close(); zeichne();
+});
+$('eAbbrechen').addEventListener('click', function () { $('dlgEinst').close(); });
+$('dlgEinst').addEventListener('cancel', function (ev) { if (!L.istEingerichtet(speicher)) ev.preventDefault(); });
+$('eDatei').addEventListener('change', function () {
+  var f = this.files && this.files[0]; if (!f) return;
+  var input = this;
+  f.text().then(function (text) {
+    var probe = L.ladeSpeicher(JSON.stringify(speicher));
+    var r = L.liesWochendatei(probe, text, f.name);
+    if (!r.ok) { $('eDateiFehler').textContent = r.meldungen.join(' '); $('eDateiOk').textContent = ''; input.value = ''; return; }
+    var hatSchon = L.hatEintraege(speicher, r.woche);
+    if (hatSchon && !confirm('Für ' + r.woche + ' gibt es schon Einträge auf diesem Handy. Durch die Datei ersetzen?')) { input.value = ''; return; }
+    speicher = probe; sichern();
+    woche = r.woche;
+    $('eDateiFehler').textContent = '';
+    $('eDateiOk').textContent = r.woche + ' eingelesen (' + r.anzahl + ' Zeilen). ' + r.meldungen.join(' ');
+    var e = speicher.einstellungen;
+    $('eName').value = e.name; $('eKuerzel').value = e.kuerzel; $('eSoll').value = L.zahlText(e.tagessoll);
+    $('eAbbrechen').style.display = '';
+    input.value = '';
+    zeichne();
+  });
+});
+
+// ---------- Wochen-Navigation ----------
+$('prev').addEventListener('click', function () { woche = Z.verschiebeWoche(woche, -1); $('uebFehler').textContent = ''; zeichne(); });
+$('next').addEventListener('click', function () { woche = Z.verschiebeWoche(woche, 1); $('uebFehler').textContent = ''; zeichne(); });
+$('heute').addEventListener('click', function () { woche = Z.wocheVonDatum(Z.datumText(new Date())); zeichne(); });
+
+// ---------- Senden (AP3) ----------
+$('btnSenden').addEventListener('click', function () {
+  if (!L.istEingerichtet(speicher)) { oeffneEinst(); return; }
+  if (window.Senden) window.Senden.oeffne();
+});
+
+window.Senden = (function () {
+  var aktuell = null; // {name, text, woche, gesendet}
+  function betreff(w) { return 'Zeiterfassung ' + w.kuerzel + ' ' + w.woche; }
+  function kurztext(w) { return 'Guten Tag, im Anhang meine Arbeitszeit ' + w.woche + '. Gruss ' + w.mitarbeiter; }
+  function status(t) { $('dStatus').textContent = t; }
+
+  function oeffne() {
+    var gesendet = Z.zeitpunktText(new Date());
+    var d = L.erzeugeWochendatei(speicher, woche, gesendet);
+    aktuell = { name: d.name, text: d.text, w: d.woche, gesendet: gesendet };
+    $('dName').textContent = d.name;
+    $('dVorschau').textContent = d.text;
+    var warn = [];
+    if (!L.hatEintraege(speicher, woche)) warn.push('Diese Woche hat noch keine Einträge.');
+    var sonntag = Z.tageDerWoche(woche)[6];
+    if (Z.datumText(new Date()) < sonntag) warn.push('Die Woche ist noch nicht zu Ende. Senden ist trotzdem möglich; eine spätere Datei ersetzt diese.');
+    $('dWarnung').textContent = warn.join(' ');
+    status('');
+    $('dlgSenden').showModal();
+  }
+
+  // Dateien, die das Handy teilen kann (erst .md, dann .txt als Ersatz)
+  function teilbareDatei() {
+    if (!navigator.canShare || !navigator.share || typeof File === 'undefined') return null;
+    var versuche = [[aktuell.name, 'text/markdown'], [aktuell.name, 'text/plain'], [aktuell.name.replace(/\.md$/, '.txt'), 'text/plain']];
+    for (var i = 0; i < versuche.length; i++) {
+      try {
+        var f = new File([aktuell.text], versuche[i][0], { type: versuche[i][1] });
+        if (navigator.canShare({ files: [f] })) return f;
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  function merke(weg) {
+    speicher.gesendet[woche] = aktuell.gesendet; sichern(); zeichne();
+    status(weg);
+  }
+
+  function ersatzweg() {
+    var blob = new Blob([aktuell.text], { type: 'text/markdown;charset=utf-8' });
+    Promise.resolve(api._speichere(aktuell.name, blob)).then(function () {
+      var an = speicher.einstellungen.mail || '';
+      var body = kurztext(aktuell.w) + '\n\n(Bitte die Datei ' + aktuell.name + ' aus «Downloads» anhängen.)';
+      api._oeffneLink('mailto:' + encodeURIComponent(an).replace(/%40/g, '@') + '?subject=' + encodeURIComponent(betreff(aktuell.w)) + '&body=' + encodeURIComponent(body));
+      merke('Die Datei ' + aktuell.name + ' wurde heruntergeladen und eine Mail geöffnet. Bitte die Datei in der Mail als Anhang anhängen und senden.');
+    });
+  }
+
+  function teilen() {
+    if (!aktuell) return;
+    var f = teilbareDatei();
+    if (!f) { ersatzweg(); return; }
+    // navigator.share muss direkt im Klick aufgerufen werden (Handy-Regel)
+    navigator.share({ files: [f], title: betreff(aktuell.w), text: kurztext(aktuell.w) }).then(function () {
+      merke('Übergeben an das Teilen-Menü (' + f.name + '). Bitte prüfen, ob die Mail wirklich gesendet wurde.');
+    }).catch(function (e) {
+      if (e && e.name === 'AbortError') status('Abgebrochen. Es wurde nichts gesendet.');
+      else ersatzweg();
+    });
+  }
+
+  var api = {
+    oeffne: oeffne,
+    _speichere: function (name, blob) {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+    },
+    _oeffneLink: function (u) { location.href = u; }
+  };
+  $('dTeilen').addEventListener('click', teilen);
+  $('dZu').addEventListener('click', function () { $('dlgSenden').close(); });
+  return api;
+}());
+
+// ---------- Start ----------
+zeichne();
+if (!L.istEingerichtet(speicher)) oeffneEinst();
+if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
+  navigator.serviceWorker.register('sw.js').catch(function () {});
+}
+</script>
+</body>
+</html>
