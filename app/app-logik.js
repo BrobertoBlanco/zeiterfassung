@@ -5,7 +5,8 @@
  *   { version:1, einstellungen:{name,kuerzel,tagessoll,mail},
  *     tage:{ 'JJJJ-MM-TT': [ {beginn,ende,pause_von,pause_bis,art,auftrag,notiz} ] },
  *     uebertrag:{ 'JJJJ-KWNN': Zahl },   // nur von Hand gesetzte Werte
- *     gesendet:{ 'JJJJ-KWNN': 'JJJJ-MM-TTTHH:MM' } }
+ *     gesendet:{ 'JJJJ-KWNN': 'JJJJ-MM-TTTHH:MM' },
+ *     gesendetInhalt:{ 'JJJJ-KWNN': Dateitext ohne Zeile «gesendet:» } }   // ergaenzt: erkennt Aenderungen nach dem Senden
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
@@ -20,7 +21,7 @@
   var FELDER = ['beginn', 'ende', 'pause_von', 'pause_bis', 'art', 'auftrag', 'notiz'];
 
   function leererSpeicher() {
-    return { version: 1, einstellungen: { name: '', kuerzel: '', tagessoll: 8.4, mail: '' }, tage: {}, uebertrag: {}, gesendet: {} };
+    return { version: 1, einstellungen: { name: '', kuerzel: '', tagessoll: 8.4, mail: '' }, tage: {}, uebertrag: {}, gesendet: {}, gesendetInhalt: {} };
   }
 
   function ladeSpeicher(roh) {
@@ -35,7 +36,7 @@
         });
         if (typeof o.einstellungen.tagessoll === 'number') s.einstellungen.tagessoll = o.einstellungen.tagessoll;
       }
-      ['tage', 'uebertrag', 'gesendet'].forEach(function (k) {
+      ['tage', 'uebertrag', 'gesendet', 'gesendetInhalt'].forEach(function (k) {
         if (o[k] && typeof o[k] === 'object') s[k] = o[k];
       });
     } catch (e) { /* defekter Speicher: leer beginnen, nichts ueberschreiben bis zum naechsten Speichern */ }
@@ -198,6 +199,117 @@
     return { beginn: '07:00', ende: '16:30', pause_von: '12:00', pause_bis: '12:45', art: 'arbeit', auftrag: '', notiz: '' };
   }
 
+
+  // Die zuletzt benutzten Auftraege (neueste zuerst, ohne Doppelte), hoechstens n Stueck
+  function letzteAuftraege(s, n) {
+    var out = [];
+    var tage = Object.keys(s.tage).sort().reverse();
+    for (var i = 0; i < tage.length && out.length < n; i++) {
+      var liste = s.tage[tage[i]];
+      for (var j = liste.length - 1; j >= 0 && out.length < n; j--) {
+        var a = String(liste[j].auftrag || '').trim();
+        if (a && out.indexOf(a) < 0) out.push(a);
+      }
+    }
+    return out;
+  }
+
+  function minAusText(t) {
+    var m = /^(\d{2}):(\d{2})$/.exec(String(t || ''));
+    return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : null;
+  }
+  function textAusMin(x) {
+    x = Math.max(0, Math.min(1439, x));
+    return (x < 600 ? '0' : '') + Math.floor(x / 60) + ':' + (x % 60 < 10 ? '0' : '') + (x % 60);
+  }
+
+  // Pause fuer die Chips 30/45/60: ab 12:00, sonst ab Beginn+4h (nie ueber das Ende hinaus).
+  // minuten 0 oder unbrauchbar -> null (keine Pause)
+  function pauseVorschlag(beginn, ende, minuten) {
+    if (!(minuten > 0)) return null;
+    var b = minAusText(beginn), e = minAusText(ende);
+    var start = 720;
+    if (b !== null && e !== null && !(b <= 720 && 720 + minuten <= e)) {
+      start = b + 240;
+      if (start + minuten > e) start = Math.max(b, e - minuten);
+    }
+    return { pause_von: textAusMin(start), pause_bis: textAusMin(start + minuten) };
+  }
+
+
+  // ---- Ergaenzungen fuer die Handy-Oberflaeche ----
+
+  // Kollidiert die Zeile mit einer anderen am selben Tag? null oder Meldungstext.
+  // Berührende Zeiten (Ende 12:00 / Beginn 12:00) sind erlaubt. index = Zeile, die gerade bearbeitet wird (oder null).
+  var ABSENZ = { ferien: 'Ferien', krank: 'Krank', feiertag: 'Feiertag', kompensation: 'Kompensation' };
+  function ueberschneidung(s, datum, index, zeile) {
+    var art = zeile.art || 'arbeit';
+    var liste = zeilenDesTages(s, datum);
+    var b = minAusText(zeile.beginn), e = minAusText(zeile.ende);
+    for (var i = 0; i < liste.length; i++) {
+      if (i === index) continue;
+      var o = liste[i];
+      if (art === 'arbeit') {
+        if (o.art !== 'arbeit' || b === null || e === null || e <= b) continue;
+        var ob = minAusText(o.beginn), oe = minAusText(o.ende);
+        if (ob === null || oe === null) continue;
+        if (b < oe && ob < e) return 'Diese Zeit überschneidet sich mit ' + o.beginn + '–' + o.ende + '.';
+      } else if (o.art === art) {
+        return 'Für diesen Tag gibt es schon eine Zeile «' + (ABSENZ[art] || art) + '».';
+      }
+    }
+    return null;
+  }
+
+  // Wie speichereZeile, prueft vorher zusaetzlich die Ueberschneidung.
+  function speichereZeileGeprueft(s, datum, index, zeile) {
+    var u = ueberschneidung(s, datum, index === undefined ? null : index, zeile);
+    if (u) return { ok: false, meldungen: [u] };
+    return speichereZeile(s, datum, index, zeile);
+  }
+
+  // Vorschlag fuer eine weitere Zeile an einem Tag, der schon Eintraege hat:
+  // Beginn nach der letzten Arbeitszeile (spaeteres von Ende und Pausenende), Ende = Feierabend des letzten frueheren Tages.
+  function folgeZeile(s, datum) {
+    var arbeit = zeilenDesTages(s, datum).filter(function (z) { return z.art === 'arbeit' && minAusText(z.ende) !== null; });
+    if (!arbeit.length) return vorschlag(s, datum);
+    var letzte = arbeit[arbeit.length - 1];
+    var beginn = Math.max(minAusText(letzte.ende), minAusText(letzte.pause_bis) || 0);
+    var ende = '';
+    var frueher = Object.keys(s.tage).filter(function (d) { return d < datum; }).sort().reverse();
+    for (var i = 0; i < frueher.length && i < 14 && !ende; i++) {
+      var l = s.tage[frueher[i]];
+      for (var j = l.length - 1; j >= 0; j--) {
+        if (l[j].art === 'arbeit' && minAusText(l[j].ende) !== null) { ende = l[j].ende; break; }
+      }
+    }
+    if (ende && minAusText(ende) <= beginn) ende = '';
+    return { beginn: textAusMin(beginn), ende: ende, pause_von: '', pause_bis: '', art: 'arbeit', auftrag: '', notiz: '' };
+  }
+
+  // Dateitext der Woche ohne die Zeile «gesendet: ...» (Fingerabdruck des Inhalts)
+  function inhaltOhneSendezeit(s, woche) {
+    return erzeugeWochendatei(s, woche, '').text.replace(/^gesendet:.*\n?/m, '');
+  }
+  function merkeGesendet(s, woche, zeitpunkt) {
+    s.gesendet[woche] = zeitpunkt;
+    s.gesendetInhalt[woche] = inhaltOhneSendezeit(s, woche);
+  }
+  // 'nicht' | 'gesendet' | 'geaendert'
+  function sendeStatus(s, woche) {
+    if (!s.gesendet[woche]) return 'nicht';
+    var alt = s.gesendetInhalt && s.gesendetInhalt[woche];
+    if (typeof alt !== 'string') return 'gesendet';
+    return alt === inhaltOhneSendezeit(s, woche) ? 'gesendet' : 'geaendert';
+  }
+
+  // Meldungen aus der Pruefung in verstaendliche Saetze bringen
+  function menschlich(meldung) {
+    var m = String(meldung);
+    if (/^Bei «arbeit» müssen Beginn und Ende ausgefüllt sein\.?$/.test(m)) return 'Bitte Beginn und Ende eintragen.';
+    return m.replace(/«(arbeit|ferien|krank|feiertag|kompensation)»/g, function (_, a) { return '«' + a.charAt(0).toUpperCase() + a.slice(1) + '»'; });
+  }
+
   // Gesendete Wochendatei wieder einlesen (z. B. nach Handywechsel).
   function liesWochendatei(s, text, dname) {
     var r = Z.parseDatei(text, dname);
@@ -220,6 +332,7 @@
     Object.keys(s.tage).forEach(function (d) { s.tage[d] = sortiere(s.tage[d]); });
     s.uebertrag[w.woche] = w.uebertrag;
     s.gesendet[w.woche] = w.gesendet;
+    s.gesendetInhalt[w.woche] = inhaltOhneSendezeit(s, w.woche);
     return { ok: true, meldungen: hinweise, woche: w.woche, anzahl: w.eintraege.length };
   }
 
@@ -243,6 +356,14 @@
     rechneWoche: rechneWoche,
     erzeugeWochendatei: erzeugeWochendatei,
     vorschlag: vorschlag,
+    letzteAuftraege: letzteAuftraege,
+    pauseVorschlag: pauseVorschlag,
+    ueberschneidung: ueberschneidung,
+    speichereZeileGeprueft: speichereZeileGeprueft,
+    folgeZeile: folgeZeile,
+    merkeGesendet: merkeGesendet,
+    sendeStatus: sendeStatus,
+    menschlich: menschlich,
     liesWochendatei: liesWochendatei
   };
 }));

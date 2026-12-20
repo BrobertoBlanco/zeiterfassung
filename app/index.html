@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#185fa5">
+<meta name="theme-color" content="#1E252B">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Zeiterfassung">
@@ -12,167 +12,317 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Zeiterfassung</title>
 <style>
-:root{--bg:#faf9f5;--card:#fff;--tx:#1f1e1d;--tx2:#6b6a66;--bd:#d9d6cc;--ac:#185fa5;--pos:#3b6d11;--neg:#a32d2d;--sub:#f1efe8}
+:root{--stahl:#E7EBEE;--blech:#FFFFFF;--graphit:#1E252B;--zink:#4F5963;--naht:#C9D0D6;--signal:#F5B800;--plus:#2E7D4F;--minus:#B42318;--fokus:#2B6CB0;
+ --kopf:"Bahnschrift","DIN Alternate",system-ui,sans-serif;--text:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding:12px 12px calc(24px + env(safe-area-inset-bottom))}
-.wrap{max-width:640px;margin:0 auto}
-header{display:flex;align-items:center;gap:8px;margin:0 0 10px}
-h1{font-size:20px;font-weight:600;margin:0;flex:1}
-h1 small{display:block;font-size:13px;font-weight:400;color:var(--tx2)}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin-bottom:12px}
-.row{display:flex;gap:8px;align-items:center}
-label{font-size:13px;color:var(--tx2);display:block;margin-bottom:2px}
-input,select{font:inherit;font-size:16px;color:var(--tx);background:#fff;border:1px solid var(--bd);border-radius:8px;padding:8px;width:100%;min-height:42px}
-input:focus,select:focus{outline:2px solid var(--ac)}
-button{font:inherit;color:var(--tx);background:#fff;border:1px solid var(--bd);border-radius:8px;padding:8px 14px;min-height:42px;cursor:pointer}
-button:active{background:var(--sub)}
-button.pri{background:var(--ac);border-color:var(--ac);color:#fff}
-button.del{color:var(--neg)}
-button.gross{width:100%;font-size:17px;font-weight:600;min-height:50px}
-#wk{font-weight:600}
-#wkr{font-size:13px;color:var(--tx2)}
-.tag{padding:10px 12px}
-.tag.heute{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
-.tag.we{background:#fcfbf8}
-.tagkopf{display:flex;align-items:baseline;gap:8px}
-.tagkopf b{flex:1;font-weight:600}
-.tagkopf b small{font-weight:400;color:var(--tx2)}
-.zahl{font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
-.zahl small{color:var(--tx2)}
-.zeile{display:flex;gap:8px;align-items:center;width:100%;text-align:left;margin-top:6px;background:var(--sub);border-color:transparent;padding:8px 10px}
-.zeile span{flex:1}
-.zeile em{font-style:normal;color:var(--tx2);font-size:13px;display:block}
-.neu{margin-top:6px;width:100%;color:var(--ac);border-style:dashed}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.m{background:var(--sub);border-radius:8px;padding:10px}
-.m .l{font-size:13px;color:var(--tx2)}
-.m .v{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
-.m input{min-height:36px;padding:4px 8px;font-size:18px;font-weight:600}
-.pos{color:var(--pos)}.neg{color:var(--neg)}
-.hint{font-size:12px;color:var(--tx2);margin:8px 0 0}
-.fehler{color:var(--neg);font-size:14px;margin:8px 0 0}
+body{margin:0;background:var(--stahl);color:var(--graphit);font:400 16px/1.35 var(--text);min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent}
+h2,p{margin:0}
+h2{font:600 20px/1.25 var(--kopf)}
+.zahl{font-family:var(--kopf);font-variant-numeric:tabular-nums}
+.klein{font-size:15px}
+.zink{color:var(--zink)}
+.pos{color:var(--plus)}.neg{color:var(--minus)}
+:focus-visible{outline:3px solid var(--fokus);outline-offset:2px}
+button,input,select{font:inherit;color:var(--graphit)}
+button{cursor:pointer;touch-action:manipulation}
+
+/* Kopf */
+.kopf{display:grid;grid-template-columns:1fr 48px;align-items:center;padding:8px 8px 4px 16px}
+.kopf .zeile1{display:flex;align-items:baseline;gap:12px;min-width:0}
+#wk{font:600 20px/1.2 var(--kopf)}
+#wkr{font-size:16px;color:var(--zink)}
+#wer{grid-column:1;font-size:15px;color:var(--zink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#btnEinst{grid-column:2;grid-row:1/3;width:48px;height:48px;border:0;background:none;border-radius:10px;display:flex;align-items:center;justify-content:center}
+#btnEinst svg{width:24px;height:24px;stroke:var(--graphit);fill:var(--graphit)}
+
+/* Saldo */
+#btnSumme{display:block;width:calc(100% - 24px);margin:4px 12px 8px;min-height:64px;text-align:left;background:var(--blech);border:1px solid var(--naht);border-radius:12px;padding:8px 16px}
+#btnSumme .oben{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#kSaldo{font:600 34px/1.15 var(--kopf);font-variant-numeric:tabular-nums}
+#kSaldo small{font-size:16px;font-weight:400;color:var(--zink)}
+#sendStatus{font-size:15px;font-weight:600;line-height:1.2;padding:2px 8px;border-radius:6px;text-align:right;max-width:52%}
+#sendStatus.offen{background:var(--signal);color:var(--graphit)}
+#sendStatus.fertig{color:var(--plus)}
+#btnSumme .unten{font-size:15px;color:var(--zink)}
+#btnSumme .unten b{font-weight:600;color:var(--graphit)}
+
+/* Wochenkarte */
+#karte{flex:0 0 auto;display:flex;flex-direction:column;margin:auto 12px 8px;background:var(--blech);border:1px solid var(--naht);border-radius:12px;overflow:hidden;touch-action:pan-y}
+#tage{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+#tage li{flex:0 0 60px;display:flex;border-top:1px solid var(--naht)}
+#tage li:first-child{border-top:0}
+#tage li.we{flex-basis:52px}
+.tag{flex:1;display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:0;border-radius:0;padding:0 16px 0 16px;min-height:48px}
+.tag:active{background:var(--stahl)}
+.tag .tl{display:flex;flex-direction:column;line-height:1.2}
+.tag .tl b{font:600 16px/1.2 var(--kopf)}
+.tag .tl span{font-size:15px;color:var(--zink)}
+.tag .tm{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag .tm .auf{color:var(--zink)}
+.tag.leer .tm{color:var(--zink)}
+.tag.we.leer .tm{color:var(--zink)}
+.tag .tz{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2;min-width:48px}
+.tag .tz b{font:600 16px/1.2 var(--kopf);font-variant-numeric:tabular-nums}
+.tag .tz small{font:400 15px/1.2 var(--kopf);font-variant-numeric:tabular-nums}
+.tag.heute{box-shadow:inset 6px 0 0 var(--graphit);padding-left:22px}
+.tag.heute .tm,.tag.heute .tl b{font-weight:600}
+
+/* Leiste unten */
+.leiste{position:sticky;bottom:0;z-index:2;background:var(--blech);border-top:1px solid var(--naht);padding:8px 12px calc(8px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center}
+.leiste button{height:48px;border:1px solid var(--naht);border-radius:10px;background:var(--blech);font-weight:600}
+.leiste #prev,.leiste #next{width:48px;font-size:34px;line-height:1;padding:0 0 4px}
+.leiste #heute{padding:0 12px}
+.leiste #btnSenden{flex:1;height:56px;background:var(--graphit);border-color:var(--graphit);color:#fff;font-size:16px}
+.leiste button:active{background:var(--stahl)}
+.leiste #btnSenden:active{background:#2f3a43}
+
+/* Blaetter */
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:92vh;max-height:92dvh;border-radius:12px 12px 0 0;background:var(--blech);color:var(--graphit);overflow:hidden}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:rgba(30,37,43,.55)}
+dialog[open]{animation:hoch .22s ease-out}
+@keyframes hoch{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
+.blatt{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;max-height:inherit}
+.inhalt{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px 16px 8px;display:flex;flex-direction:column;gap:16px}
+.fuss{flex:none;display:flex;flex-direction:column;gap:8px;padding:8px 16px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--naht);background:var(--blech)}
+.lab{font-size:15px;font-weight:600;color:var(--zink);margin-bottom:4px;display:flex;justify-content:space-between;align-items:baseline}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:48px;min-width:48px;padding:0 12px;border:1px solid var(--naht);border-radius:10px;background:var(--blech);font-weight:400}
+.chip[aria-pressed="true"]{background:var(--graphit);border-color:var(--graphit);color:#fff;font-weight:600}
+.chip:active{background:var(--stahl)}
+.chip[aria-pressed="true"]:active{background:#2f3a43}
+input[type=text],input[type=time],input:not([type]),input[type=email]{width:100%;min-height:48px;border:1px solid var(--naht);border-radius:10px;padding:0 12px;background:var(--blech);font-size:16px}
+input[type=file]{width:100%;font-size:16px;min-height:48px}
+input:focus-visible{outline:3px solid var(--fokus);outline-offset:0;border-color:var(--fokus)}
+input[type=time]{font:600 20px/1.2 var(--kopf);font-variant-numeric:tabular-nums}
+.zwei{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#zLive{font:600 16px/1.2 var(--kopf);font-variant-numeric:tabular-nums;color:var(--graphit)}
+.fehler{color:var(--minus);font-weight:600;border-left:4px solid var(--minus);padding:4px 0 4px 12px}
 .fehler:empty{display:none}
-.ok{color:var(--pos);font-size:14px;margin:8px 0 0}
+.ok{color:var(--plus);font-weight:600}
 .ok:empty{display:none}
-dialog{border:none;border-radius:14px;padding:16px;width:min(560px,calc(100vw - 16px));max-height:calc(100vh - 24px);overflow:auto;color:var(--tx)}
-dialog::backdrop{background:rgba(0,0,0,.35)}
-dialog h2{font-size:18px;margin:0 0 10px}
-.feld{margin-bottom:10px}
-.zwei{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.knoepfe{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.knoepfe .pri{flex:1}
-pre{background:var(--sub);border-radius:8px;padding:8px;font-size:11px;line-height:1.35;overflow:auto;max-height:40vh;white-space:pre}
-.status{font-size:13px;color:var(--tx2);margin-top:6px}
+.warnung{border-left:8px solid var(--signal);padding:8px 12px;background:var(--stahl);border-radius:0 10px 10px 0}
+.warnung:empty{display:none}
+.haupt{width:100%;min-height:56px;background:var(--graphit);border:1px solid var(--graphit);border-radius:10px;color:#fff;font-weight:600;font-size:16px}
+.haupt:active{background:#2f3a43}
+.zweit{min-height:48px;padding:0 16px;background:var(--blech);border:1px solid var(--naht);border-radius:10px;font-weight:600}
+.zweit:active{background:var(--stahl)}
+.textknopf{min-height:48px;padding:0 16px;background:none;border:0;border-radius:10px;font-weight:600}
+.textknopf.del{color:var(--minus)}
+.reihe{display:flex;gap:16px;justify-content:space-between}
+.reihe .zweit{flex:1}
+hr{border:0;border-top:1px solid var(--naht);margin:0;width:100%}
+
+/* Tagesblatt */
+#tagListe{display:flex;flex-direction:column;gap:8px}
+#tagListe .zeile{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;text-align:left;min-height:56px;padding:8px 16px;border:1px solid var(--naht);border-radius:10px;background:var(--blech)}
+#tagListe .zeile:active{background:var(--stahl)}
+#tagListe .zeile b{font:600 16px/1.2 var(--kopf)}
+#tagListe .zeile em{display:block;font-style:normal;font-size:15px;color:var(--zink)}
+#tagListe .zeile .zahl{font-weight:600}
+
+/* Summenblatt */
+.summen{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.summen div{background:var(--stahl);border-radius:10px;padding:8px 12px}
+.summen .l{font-size:15px;color:var(--zink)}
+.summen .v{font:600 20px/1.2 var(--kopf);font-variant-numeric:tabular-nums}
+.gesamt{display:flex;justify-content:space-between;align-items:baseline}
+.gesamt .v{font:600 34px/1.15 var(--kopf);font-variant-numeric:tabular-nums}
+
+/* Senden */
+details#vorschauBox summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+pre#dVorschau{margin:0;background:var(--stahl);border-radius:10px;padding:12px;font-size:15px;line-height:1.4;overflow:auto;max-height:36vh;white-space:pre}
+.stempel{display:flex;align-items:center;gap:16px;padding:8px 0}
+.stempel .rund{flex:none;width:72px;height:72px;border:4px solid var(--plus);border-radius:50%;display:flex;align-items:center;justify-content:center;transform:rotate(-8deg)}
+.stempel .rund::after{content:"";width:18px;height:32px;border:solid var(--plus);border-width:0 6px 6px 0;transform:rotate(45deg) translate(-3px,-3px)}
+.stempel .st{font:600 20px/1.25 var(--kopf);color:var(--plus)}
+.stempel.neu .rund{animation:stempeln .4s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes stempeln{from{transform:rotate(-8deg) scale(1.9);opacity:0}to{transform:rotate(-8deg) scale(1);opacity:1}}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:6;max-width:536px;margin:0 auto;background:var(--graphit);color:#fff;border-radius:10px;min-height:48px;padding:4px 8px 4px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+#toast button{min-height:48px;padding:0 12px;background:none;border:0;color:#fff;font-weight:600;text-decoration:underline}
+#toast .haken::before{content:"";display:inline-block;width:6px;height:12px;border:solid #7fd3a0;border-width:0 3px 3px 0;transform:rotate(45deg);margin:0 12px 2px 4px}
+@media (orientation:landscape) and (max-height:500px){
+ .leiste{position:static}
+ #toast{bottom:16px}
+ #karte{margin-top:8px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="wrap">
-<header>
-  <h1>Zeiterfassung<small id="wer">noch nicht eingerichtet</small></h1>
-  <button id="btnEinst" aria-label="Einstellungen">⚙ Einstellungen</button>
+
+<header class="kopf">
+  <div class="zeile1"><span id="wk" class="zahl">KW</span><span id="wkr"></span></div>
+  <button id="btnEinst" aria-label="Einstellungen">
+    <svg viewBox="0 0 24 24" aria-hidden="true" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18" fill="none"/><circle cx="8" cy="6" r="2.5" fill="#fff"/><circle cx="16" cy="12" r="2.5" fill="#fff"/><circle cx="9" cy="18" r="2.5" fill="#fff"/></svg>
+  </button>
+  <div id="wer">noch nicht eingerichtet</div>
 </header>
 
-<div class="card">
-  <div class="row">
-    <button id="prev" aria-label="Vorherige Woche">&larr;</button>
-    <div style="flex:1;text-align:center"><div id="wk"></div><div id="wkr"></div></div>
-    <button id="next" aria-label="Nächste Woche">&rarr;</button>
-    <button id="heute">Heute</button>
-  </div>
-</div>
+<button id="btnSumme" aria-label="Woche im Detail, Übertrag ändern">
+  <div class="oben"><span id="kSaldo" class="zahl">0.00</span><span id="sendStatus"></span></div>
+  <div class="unten">Ist <b class="zahl" id="kIst">0.00</b> &nbsp;Soll <b class="zahl" id="kSoll">0.00</b> &nbsp;Übertrag <b class="zahl" id="kUeb">0</b> &#9656;</div>
+</button>
 
-<div id="tage"></div>
+<main id="karte"><ol id="tage"></ol></main>
 
-<div class="card">
-  <div class="grid">
-    <div class="m"><div class="l">Ist</div><div class="v" id="sIst">0.00</div></div>
-    <div class="m"><div class="l">Soll</div><div class="v" id="sSoll">0.00</div></div>
-    <div class="m"><div class="l">Saldo Woche</div><div class="v" id="sSaldo">0.00</div></div>
-    <div class="m"><label class="l" for="uebertrag">Übertrag</label><input id="uebertrag" inputmode="decimal" autocomplete="off"></div>
-  </div>
-  <div class="m" style="margin-top:8px"><div class="l">Saldo inkl. Übertrag</div><div class="v" id="sTotal">0.00</div></div>
-  <p class="hint" id="uebHinweis"></p>
-  <div class="fehler" id="uebFehler"></div>
-</div>
-
-<div class="card">
-  <button class="pri gross" id="btnSenden">Woche senden</button>
-  <div class="status" id="sendStatus"></div>
-  <p class="hint">Alle Werte in Stunden, dezimal. Die Daten bleiben nur auf diesem Handy. Die gesendeten Wochendateien sind die Sicherung.</p>
-</div>
-</div>
+<nav class="leiste" aria-label="Woche wechseln und senden">
+  <button id="prev" aria-label="Vorherige Woche">&#8249;</button>
+  <button id="heute">Heute</button>
+  <button id="next" aria-label="Nächste Woche">&#8250;</button>
+  <button id="btnSenden">Woche senden</button>
+</nav>
 
 <!-- Zeile bearbeiten -->
-<dialog id="dlgZeile">
-  <form method="dialog" id="formZeile" novalidate>
+<dialog id="dlgZeile" aria-labelledby="zTitel">
+  <form id="formZeile" class="blatt" novalidate>
+    <div class="inhalt">
     <h2 id="zTitel">Zeile</h2>
-    <div class="feld"><label for="zArt">Art</label>
-      <select id="zArt">
-        <option value="arbeit">Arbeit</option>
-        <option value="ferien">Ferien</option>
-        <option value="krank">Krank</option>
-        <option value="feiertag">Feiertag</option>
-        <option value="kompensation">Kompensation (Überzeit abbauen)</option>
-      </select></div>
-    <div id="zZeiten">
-      <div class="zwei feld">
-        <div><label for="zBeginn">Beginn</label><input id="zBeginn" type="time" step="60"></div>
-        <div><label for="zEnde">Ende</label><input id="zEnde" type="time" step="60"></div>
+    <div>
+      <div class="lab">Art</div>
+      <div class="chips" id="zArten" role="group" aria-label="Art">
+        <button type="button" class="chip" data-art="arbeit">Arbeit</button>
+        <button type="button" class="chip" data-art="ferien">Ferien</button>
+        <button type="button" class="chip" data-art="krank">Krank</button>
+        <button type="button" class="chip" data-art="feiertag">Feiertag</button>
+        <button type="button" class="chip" data-art="kompensation">Kompensation</button>
       </div>
-      <div class="zwei feld">
-        <div><label for="zPv">Pause von</label><input id="zPv" type="time" step="60"></div>
-        <div><label for="zPb">Pause bis</label><input id="zPb" type="time" step="60"></div>
-      </div>
-      <div class="feld"><label for="zAuftrag">Auftrag</label><input id="zAuftrag" list="auftraege" autocomplete="off" placeholder="z. B. A-1023"></div>
+      <input type="hidden" id="zArt" value="arbeit">
     </div>
-    <div class="feld"><label for="zNotiz">Notiz</label><input id="zNotiz" autocomplete="off" placeholder="z. B. Werkstatt"></div>
-    <div class="fehler" id="zFehler" role="alert"></div>
-    <div class="knoepfe">
-      <button type="button" class="pri" id="zSpeichern">Speichern</button>
-      <button type="button" id="zAbbrechen">Abbrechen</button>
-      <button type="button" class="del" id="zLoeschen">Löschen</button>
+    <div id="zZeiten" style="display:flex;flex-direction:column;gap:16px">
+      <div>
+        <div class="lab"><span>Beginn und Ende</span><span id="zLive" aria-live="polite"></span></div>
+        <div class="zwei">
+          <input id="zBeginn" type="time" step="60" aria-label="Beginn">
+          <input id="zEnde" type="time" step="60" aria-label="Ende">
+        </div>
+      </div>
+      <div>
+        <div class="lab">Pause</div>
+        <div class="chips" id="zPausen" role="group" aria-label="Pause">
+          <button type="button" class="chip" data-pause="0">keine</button>
+          <button type="button" class="chip" data-pause="30">30 Min.</button>
+          <button type="button" class="chip" data-pause="45">45 Min.</button>
+          <button type="button" class="chip" data-pause="60">60 Min.</button>
+          <button type="button" class="chip" data-pause="x">andere …</button>
+        </div>
+        <div class="zwei" id="zPauseFelder" style="margin-top:8px" hidden>
+          <input id="zPv" type="time" step="60" aria-label="Pause von">
+          <input id="zPb" type="time" step="60" aria-label="Pause bis">
+        </div>
+      </div>
+      <div>
+        <label class="lab" for="zAuftrag">Auftrag</label>
+        <input id="zAuftrag" autocomplete="off" placeholder="z. B. A-1023">
+        <div class="chips" id="zAuftragChips" style="margin-top:8px"></div>
+      </div>
+    </div>
+    <div>
+      <button type="button" class="textknopf" id="zNotizAuf" style="padding-left:0">+ Notiz</button>
+      <div id="zNotizBox" hidden>
+        <label class="lab" for="zNotiz">Notiz (freiwillig)</label>
+        <input id="zNotiz" autocomplete="off" placeholder="z. B. Werkstatt">
+      </div>
+    </div>
+    </div>
+    <div class="fuss">
+      <div class="fehler" id="zFehler" role="alert"></div>
+      <button type="button" class="haupt" id="zSpeichern">Speichern</button>
+      <div class="reihe">
+        <button type="button" class="zweit" id="zAbbrechen">Abbrechen</button>
+        <button type="button" class="textknopf del" id="zLoeschen">Löschen</button>
+      </div>
     </div>
   </form>
 </dialog>
-<datalist id="auftraege"></datalist>
+
+<!-- Tagesblatt -->
+<dialog id="dlgTag" aria-labelledby="tagTitel">
+  <div class="blatt">
+    <div class="inhalt">
+      <h2 id="tagTitel">Tag</h2>
+      <div id="tagListe"></div>
+    </div>
+    <div class="fuss">
+      <button type="button" class="haupt" id="tagNeu">+ Zeile hinzufügen</button>
+      <button type="button" class="zweit" id="tagZu">Schliessen</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Woche im Detail / Uebertrag -->
+<dialog id="dlgSumme" aria-labelledby="sumTitel">
+  <form class="blatt" id="formSumme" novalidate>
+    <div class="inhalt">
+      <h2 id="sumTitel">Woche im Detail</h2>
+      <div class="summen">
+        <div><div class="l">Ist</div><div class="v" id="sIst">0.00</div></div>
+        <div><div class="l">Soll</div><div class="v" id="sSoll">0.00</div></div>
+        <div><div class="l">Saldo Woche</div><div class="v" id="sSaldo">0.00</div></div>
+      </div>
+      <div>
+        <label class="lab" for="uebertrag">Übertrag (Std.)</label>
+        <input id="uebertrag" inputmode="decimal" autocomplete="off">
+        <p class="klein zink" id="uebHinweis" style="margin-top:8px"></p>
+        <div class="fehler" id="uebFehler" role="alert" style="margin-top:8px"></div>
+      </div>
+      <div class="gesamt"><span>Saldo inkl. Übertrag</span><span class="v" id="sTotal">0.00</span></div>
+      <p class="klein zink">Alle Werte in Stunden, dezimal. Die Daten bleiben nur auf diesem Handy. Die gesendeten Wochendateien sind die Sicherung.</p>
+    </div>
+    <div class="fuss"><button type="button" class="haupt" id="sumZu">Fertig</button></div>
+  </form>
+</dialog>
 
 <!-- Einstellungen -->
-<dialog id="dlgEinst">
-  <form method="dialog" novalidate>
-    <h2>Einstellungen</h2>
-    <div class="feld"><label for="eName">Vor- und Nachname</label><input id="eName" autocomplete="name"></div>
-    <div class="zwei feld">
-      <div><label for="eKuerzel">Kürzel</label><input id="eKuerzel" autocapitalize="characters" maxlength="5" placeholder="z. B. RI"></div>
-      <div><label for="eSoll">Tagessoll (Std.)</label><input id="eSoll" inputmode="decimal" placeholder="8.4"></div>
+<dialog id="dlgEinst" aria-labelledby="eTitel">
+  <form class="blatt" id="formEinst" novalidate>
+    <div class="inhalt">
+      <h2 id="eTitel">Einstellungen</h2>
+      <div><label class="lab" for="eName">Vor- und Nachname</label><input id="eName" autocomplete="name"></div>
+      <div class="zwei">
+        <div><label class="lab" for="eKuerzel">Kürzel</label><input id="eKuerzel" autocapitalize="characters" maxlength="5" placeholder="z. B. RI"></div>
+        <div><label class="lab" for="eSoll">Tagessoll (Std.)</label><input id="eSoll" inputmode="decimal" placeholder="8.4"></div>
+      </div>
+      <div><label class="lab" for="eMail">Mail-Adresse Büro (für «Woche senden»)</label><input id="eMail" type="email" autocomplete="email" placeholder="freiwillig"></div>
+      <hr>
+      <div>
+        <label class="lab" for="eDatei">Gesendete Wochendatei wieder einlesen (z. B. nach Handywechsel)</label>
+        <input id="eDatei" type="file" accept=".md,.txt,text/markdown,text/plain">
+        <div class="fehler" id="eDateiFehler" role="alert" style="margin-top:8px"></div>
+        <div class="ok" id="eDateiOk" style="margin-top:8px"></div>
+      </div>
     </div>
-    <div class="feld"><label for="eMail">Mail-Adresse Büro (für «Woche senden»)</label><input id="eMail" type="email" autocomplete="email" placeholder="freiwillig"></div>
-    <div class="fehler" id="eFehler" role="alert"></div>
-    <div class="knoepfe">
-      <button type="button" class="pri" id="eSpeichern">Speichern</button>
-      <button type="button" id="eAbbrechen">Abbrechen</button>
+    <div class="fuss">
+      <div class="fehler" id="eFehler" role="alert"></div>
+      <button type="button" class="haupt" id="eSpeichern">Speichern</button>
+      <button type="button" class="zweit" id="eAbbrechen">Abbrechen</button>
     </div>
-    <hr style="border:none;border-top:1px solid var(--bd);margin:16px 0">
-    <label for="eDatei">Gesendete Wochendatei wieder einlesen (z. B. nach Handywechsel)</label>
-    <input id="eDatei" type="file" accept=".md,.txt,text/markdown,text/plain">
-    <div class="fehler" id="eDateiFehler" role="alert"></div>
-    <div class="ok" id="eDateiOk"></div>
   </form>
 </dialog>
 
 <!-- Senden -->
-<dialog id="dlgSenden">
-  <h2>Woche senden</h2>
-  <p style="margin:0 0 6px">Datei: <b id="dName"></b></p>
-  <div class="fehler" id="dWarnung"></div>
-  <pre id="dVorschau"></pre>
-  <div class="knoepfe">
-    <button type="button" class="pri" id="dTeilen" autofocus>Senden …</button>
-    <button type="button" id="dZu">Schliessen</button>
+<dialog id="dlgSenden" aria-labelledby="dTitel">
+  <div class="blatt">
+    <div class="inhalt">
+      <h2 id="dTitel">Woche senden</h2>
+      <p id="dSumme" class="zink"></p>
+      <div class="warnung" id="dWarnung"></div>
+      <p>Datei: <b id="dName"></b></p>
+      <details id="vorschauBox"><summary>Datei ansehen</summary><pre id="dVorschau"></pre></details>
+      <div class="stempel" id="stempel" hidden><div class="rund" aria-hidden="true"></div><div class="st" id="stempelText"></div></div>
+      <div class="status" id="dStatus" role="status"></div>
+      <p class="klein zink" id="dHilfe">Im Teilen-Menü die Mail-App wählen, die Adresse des Büros eintragen und senden.</p>
+    </div>
+    <div class="fuss">
+      <button type="button" class="haupt" id="dTeilen" autofocus>Senden …</button>
+      <button type="button" class="zweit" id="dZu">Schliessen</button>
+    </div>
   </div>
-  <div class="status" id="dStatus"></div>
-  <p class="hint" id="dHilfe">Im Teilen-Menü die Mail-App wählen, die Adresse des Büros eintragen und senden.</p>
 </dialog>
+
+<div id="toast" role="status" aria-live="polite" hidden><span id="toastText"></span><button type="button" id="toastKnopf" hidden>Rückgängig</button></div>
 
 <script src="../zeitformat.js"></script>
 <script src="app-logik.js"></script>
@@ -180,12 +330,15 @@ pre{background:var(--sub);border-radius:8px;padding:8px;font-size:11px;line-heig
 'use strict';
 var Z = window.Zeitformat, L = window.AppLogik;
 var KURZ = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+var MONAT = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sept.', 'Okt.', 'Nov.', 'Dez.'];
 var ARTNAME = { arbeit: 'Arbeit', ferien: 'Ferien', krank: 'Krank', feiertag: 'Feiertag', kompensation: 'Kompensation' };
 var $ = function (id) { return document.getElementById(id); };
 
 var speicher = L.ladeSpeicher(leseRoh());
 var woche = Z.wocheVonDatum(Z.datumText(new Date()));
-var bearbeitung = null; // {datum, index}
+var bearbeitung = null; // {datum, index, vonTag}
+var pauseModus = '0';
+var tagDatum = null;
 
 function leseRoh() { try { return localStorage.getItem(L.SCHLUESSEL); } catch (e) { return null; } }
 function sichern() {
@@ -198,97 +351,252 @@ function r2(x) { return (Math.round(x * 100) / 100).toFixed(2); }
 function sg(x) { return (x > 0.004 ? '+' : '') + r2(x); }
 function farbe(el, x) { el.classList.remove('pos', 'neg'); if (x > 0.004) el.classList.add('pos'); else if (x < -0.004) el.classList.add('neg'); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function dm(d) { return parseInt(d.slice(8, 10), 10) + '.'; }
 function dmy(d) { return d.slice(8, 10) + '.' + d.slice(5, 7) + '.'; }
-function minText(min) { return Math.floor(min / 60) + ':' + (min % 60 < 10 ? '0' : '') + (min % 60); }
+function wochentagKurz(d) { return KURZ[(new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)).getDay() + 6) % 7]; }
+function stempelText(g) { // 'JJJJ-MM-TTTHH:MM' -> 'Fr 18.12. 16:40'
+  return wochentagKurz(g.slice(0, 10)) + ' ' + dmy(g.slice(0, 10)) + ' ' + g.slice(11, 16);
+}
+function bereich(tage) {
+  var a = tage[0], b = tage[6];
+  if (a.slice(0, 7) === b.slice(0, 7)) return dm(a) + '–' + dm(b) + ' ' + MONAT[+b.slice(5, 7) - 1] + ' ' + b.slice(0, 4);
+  return dm(a) + ' ' + MONAT[+a.slice(5, 7) - 1] + '–' + dm(b) + ' ' + MONAT[+b.slice(5, 7) - 1] + ' ' + b.slice(0, 4);
+}
+function wocheNr() { return woche.slice(7); }
+
+function mitte(zeilen, d, wochentag) {
+  if (!zeilen.length) return '';
+  if (zeilen.length === 1) {
+    var z = zeilen[0];
+    if (z.art !== 'arbeit') return esc(ARTNAME[z.art]);
+    return esc(z.beginn + '–' + z.ende) + (z.auftrag ? ' <span class="auf">' + esc(z.auftrag) + '</span>' : '');
+  }
+  var auf = [];
+  zeilen.forEach(function (z) { if (z.auftrag && auf.indexOf(z.auftrag) < 0) auf.push(z.auftrag); });
+  return zeilen.length + ' Zeilen' + (auf.length ? ', <span class="auf">' + esc(auf[0]) + (auf.length > 1 || zeilen.length > auf.length ? ' …' : '') + '</span>' : '');
+}
 
 function zeichne() {
   var e = speicher.einstellungen;
-  $('wer').textContent = L.istEingerichtet(speicher) ? e.name + ' (' + e.kuerzel + ') · Soll ' + L.zahlText(e.tagessoll) + ' Std./Tag' : 'noch nicht eingerichtet';
+  $('wer').textContent = L.istEingerichtet(speicher) ? e.name + ' (' + e.kuerzel + '), Soll ' + L.zahlText(e.tagessoll) + ' Std./Tag' : 'noch nicht eingerichtet';
   var tage = Z.tageDerWoche(woche);
-  $('wk').textContent = 'KW ' + woche.slice(7) + ' / ' + woche.slice(0, 4);
-  $('wkr').textContent = dmy(tage[0]) + ' – ' + dmy(tage[6]) + tage[6].slice(0, 4);
+  $('wk').textContent = 'KW ' + wocheNr();
+  $('wkr').textContent = bereich(tage);
   var r = L.rechneWoche(speicher, woche);
   var heute = Z.datumText(new Date());
   var html = '';
   tage.forEach(function (d, i) {
     var t = r.tage[d];
     var zeilen = L.zeilenDesTages(speicher, d);
-    html += '<div class="card tag' + (d === heute ? ' heute' : '') + (i > 4 ? ' we' : '') + '" data-tag="' + d + '">';
-    html += '<div class="tagkopf"><b>' + KURZ[i] + ' <small>' + dmy(d) + '</small></b>';
-    html += '<span class="zahl">' + r2(t.ist) + ' <small>/ ' + r2(t.soll) + '</small> <span class="' + (t.saldo > 0.004 ? 'pos' : t.saldo < -0.004 ? 'neg' : '') + '">' + sg(t.saldo) + '</span></span></div>';
-    zeilen.forEach(function (z, k) {
-      var titel, unter = [];
-      if (z.art === 'arbeit') {
-        titel = z.beginn + '–' + z.ende;
-        if (z.pause_von) unter.push('Pause ' + z.pause_von + '–' + z.pause_bis);
-        if (z.auftrag) unter.push(z.auftrag);
-      } else titel = ARTNAME[z.art];
-      if (z.notiz) unter.push(z.notiz);
-      var min = Z.minutenDerZeile(z);
-      html += '<button class="zeile" data-tag="' + d + '" data-i="' + k + '"><span>' + esc(titel) +
-        (unter.length ? '<em>' + esc(unter.join(' · ')) + '</em>' : '') + '</span>' +
-        (z.art === 'arbeit' ? '<span class="zahl" style="flex:none">' + r2(min / 60) + '</span>' : '') + '</button>';
-    });
-    html += '<button class="neu" data-neu="' + d + '">+ Zeile</button></div>';
+    var leer = zeilen.length === 0;
+    var inhalt = leer ? (d === heute ? 'heute, ' : '') + (i < 5 || d === heute ? 'eintragen' : '') : mitte(zeilen);
+    html += '<li class="' + (i > 4 ? 'we' : '') + '"><button class="tag' + (d === heute ? ' heute' : '') + (i > 4 ? ' we' : '') + (leer ? ' leer' : '') +
+      '" data-tag="' + d + '"' + (leer ? ' data-neu="' + d + '"' : '') + (d === heute ? ' aria-current="date"' : '') +
+      ' aria-label="' + KURZ[i] + ' ' + dmy(d) + (leer ? ', leer, eintragen' : '') + '">';
+    html += '<span class="tl"><b>' + KURZ[i] + '</b><span>' + dmy(d) + '</span></span>';
+    html += '<span class="tm">' + inhalt + '</span>';
+    html += '<span class="tz">';
+    if (!leer) {
+      html += '<b>' + (t.ist > 0 ? r2(t.ist) : '') + '</b><small class="' + (t.saldo > 0.004 ? 'pos' : t.saldo < -0.004 ? 'neg' : '') + '">' + sg(t.saldo) + '</small>';
+    }
+    html += '</span></button></li>';
   });
   $('tage').innerHTML = html;
 
+  var ueb = L.uebertragFuer(speicher, woche);
+  $('kSaldo').innerHTML = esc(sg(r.saldoMitUebertrag)) + ' <small>Std.</small>'; farbe($('kSaldo'), r.saldoMitUebertrag);
+  $('kIst').textContent = r2(r.ist);
+  $('kSoll').textContent = r2(r.soll);
+  $('kUeb').textContent = sg(ueb);
   $('sIst').textContent = r2(r.ist);
   $('sSoll').textContent = r2(r.soll);
   $('sSaldo').textContent = sg(r.saldo); farbe($('sSaldo'), r.saldo);
   $('sTotal').textContent = sg(r.saldoMitUebertrag); farbe($('sTotal'), r.saldoMitUebertrag);
-  var ueb = L.uebertragFuer(speicher, woche);
   if (document.activeElement !== $('uebertrag')) $('uebertrag').value = L.zahlText(ueb);
   $('uebHinweis').textContent = L.uebertragIstVonHand(speicher, woche)
     ? 'Übertrag von Hand gesetzt. Feld leeren = automatisch aus der Vorwoche.'
     : 'Übertrag automatisch aus der Vorwoche. Bei Bedarf überschreiben (z. B. Stand vom Büro).';
   var g = speicher.gesendet[woche];
-  $('sendStatus').textContent = g ? 'Zuletzt gesendet: ' + g.replace('T', ' um ') : 'Diese Woche wurde noch nicht gesendet.';
-
-  // Auftragsliste fuer schnelle Eingabe
-  var auf = {};
-  Object.keys(speicher.tage).forEach(function (d) { speicher.tage[d].forEach(function (z) { if (z.auftrag) auf[z.auftrag] = 1; }); });
-  $('auftraege').innerHTML = Object.keys(auf).sort().map(function (a) { return '<option value="' + esc(a) + '">'; }).join('');
+  var st = $('sendStatus');
+  var ss = L.sendeStatus(speicher, woche);
+  st.className = ss === 'gesendet' ? 'fertig' : 'offen';
+  st.textContent = ss === 'gesendet' ? 'Gesendet ' + stempelText(g) : ss === 'geaendert' ? 'Geändert, bitte nochmals senden' : 'noch nicht gesendet';
 }
 
-// ---------- Zeile bearbeiten ----------
-function zeitenZeigen() { $('zZeiten').style.display = $('zArt').value === 'arbeit' ? '' : 'none'; }
-function oeffneZeile(datum, index) {
-  bearbeitung = { datum: datum, index: index };
-  var z = index === null ? L.vorschlag(speicher, datum) : L.zeilenDesTages(speicher, datum)[index];
+// ---------- Blaetter allgemein ----------
+$('dlgZeile').addEventListener('click', function (ev) { if (ev.target === this) versucheZuSchliessen(); });
+['dlgTag', 'dlgSumme', 'dlgSenden'].forEach(function (id) {
+  $(id).addEventListener('click', function (ev) { if (ev.target === this) this.close(); });
+});
+['formZeile', 'formSumme', 'formEinst'].forEach(function (id) {
+  $(id).addEventListener('submit', function (ev) { ev.preventDefault(); });
+});
+
+// ---------- Tagesblatt ----------
+function oeffneTag(datum) {
+  tagDatum = datum;
   var i = Z.tageDerWoche(Z.wocheVonDatum(datum)).indexOf(datum);
-  $('zTitel').textContent = (index === null ? 'Neue Zeile · ' : 'Zeile · ') + KURZ[i] + ' ' + dmy(datum);
-  $('zArt').value = z.art || 'arbeit';
-  $('zBeginn').value = z.beginn || ''; $('zEnde').value = z.ende || '';
-  $('zPv').value = z.pause_von || ''; $('zPb').value = z.pause_bis || '';
-  $('zAuftrag').value = z.auftrag || ''; $('zNotiz').value = z.notiz || '';
-  $('zLoeschen').style.display = index === null ? 'none' : '';
-  $('zFehler').textContent = '';
-  zeitenZeigen();
-  $('dlgZeile').showModal();
+  $('tagTitel').textContent = KURZ[i] + ' ' + dmy(datum) + datum.slice(0, 4);
+  var html = '';
+  L.zeilenDesTages(speicher, datum).forEach(function (z, k) {
+    var titel = z.art === 'arbeit' ? z.beginn + '–' + z.ende : ARTNAME[z.art];
+    var unter = [];
+    if (z.art === 'arbeit') {
+      if (z.pause_von) unter.push('Pause ' + z.pause_von + '–' + z.pause_bis);
+      if (z.auftrag) unter.push(z.auftrag);
+    }
+    if (z.notiz) unter.push(z.notiz);
+    var min = Z.minutenDerZeile(z);
+    html += '<button type="button" class="zeile" data-tag="' + datum + '" data-i="' + k + '"><span><b>' + esc(titel) + '</b>' +
+      (unter.length ? '<em>' + esc(unter.join(', ')) + '</em>' : '') + '</span>' +
+      (z.art === 'arbeit' ? '<span class="zahl">' + r2(min / 60) + '</span>' : '') + '</button>';
+  });
+  $('tagListe').innerHTML = html;
+  if (!$('dlgTag').open) $('dlgTag').showModal();
 }
-function speichereZeile() {
-  var z = { art: $('zArt').value, beginn: $('zBeginn').value, ende: $('zEnde').value, pause_von: $('zPv').value,
-    pause_bis: $('zPb').value, auftrag: $('zAuftrag').value, notiz: $('zNotiz').value };
-  var r = L.speichereZeile(speicher, bearbeitung.datum, bearbeitung.index, z);
-  if (!r.ok) { $('zFehler').textContent = r.meldungen.join(' '); return; }
-  sichern(); $('dlgZeile').close(); zeichne();
-}
-$('zArt').addEventListener('change', zeitenZeigen);
-$('zSpeichern').addEventListener('click', speichereZeile);
-$('zAbbrechen').addEventListener('click', function () { $('dlgZeile').close(); });
-$('zLoeschen').addEventListener('click', function () {
-  if (!confirm('Diese Zeile löschen?')) return;
-  L.loescheZeile(speicher, bearbeitung.datum, bearbeitung.index); sichern(); $('dlgZeile').close(); zeichne();
+$('tagZu').addEventListener('click', function () { $('dlgTag').close(); });
+$('tagNeu').addEventListener('click', function () { var d = tagDatum; $('dlgTag').close(); oeffneZeile(d, null, true); });
+$('tagListe').addEventListener('click', function (ev) {
+  var b = ev.target.closest('.zeile'); if (!b) return;
+  var d = b.dataset.tag; $('dlgTag').close(); oeffneZeile(d, parseInt(b.dataset.i, 10), true);
 });
 $('tage').addEventListener('click', function (ev) {
   var b = ev.target.closest('button'); if (!b) return;
   if (!L.istEingerichtet(speicher)) { oeffneEinst(); return; }
-  if (b.dataset.neu) oeffneZeile(b.dataset.neu, null);
-  else if (b.dataset.i !== undefined) oeffneZeile(b.dataset.tag, parseInt(b.dataset.i, 10));
+  var d = b.dataset.tag;
+  if (L.zeilenDesTages(speicher, d).length) oeffneTag(d); else oeffneZeile(d, null, false);
 });
 
-// ---------- Uebertrag ----------
+// ---------- Zeile bearbeiten ----------
+function zeitenZeigen() { $('zZeiten').style.display = $('zArt').value === 'arbeit' ? 'flex' : 'none'; }
+function setzeArt(art) {
+  $('zArt').value = art;
+  Array.prototype.forEach.call($('zArten').children, function (c) { c.setAttribute('aria-pressed', c.dataset.art === art ? 'true' : 'false'); });
+  zeitenZeigen(); live();
+}
+function minDavon(pv, pb) {
+  var a = /^(\d\d):(\d\d)$/.exec(pv), b = /^(\d\d):(\d\d)$/.exec(pb);
+  return a && b ? (+b[1] * 60 + +b[2]) - (+a[1] * 60 + +a[2]) : null;
+}
+function setzePauseModus(m) {
+  pauseModus = m;
+  Array.prototype.forEach.call($('zPausen').children, function (c) { c.setAttribute('aria-pressed', c.dataset.pause === m ? 'true' : 'false'); });
+  $('zPauseFelder').hidden = m !== 'x';
+}
+function pauseAnwenden() {
+  if (pauseModus === '0') { $('zPv').value = ''; $('zPb').value = ''; }
+  else if (pauseModus !== 'x') {
+    var p = L.pauseVorschlag($('zBeginn').value, $('zEnde').value, parseInt(pauseModus, 10));
+    if (p) { $('zPv').value = p.pause_von; $('zPb').value = p.pause_bis; }
+  }
+}
+function live() {
+  var z = { art: $('zArt').value, beginn: $('zBeginn').value, ende: $('zEnde').value, pause_von: $('zPv').value, pause_bis: $('zPb').value };
+  var min = Z.minutenDerZeile(z);
+  $('zLive').textContent = z.art === 'arbeit' ? (min > 0 ? '= ' + r2(min / 60) + ' Std.' : '= –') : '';
+}
+function auftragChips() {
+  var cur = $('zAuftrag').value.trim();
+  $('zAuftragChips').innerHTML = L.letzteAuftraege(speicher, 4).map(function (a) {
+    return '<button type="button" class="chip" data-auftrag="' + esc(a) + '" aria-pressed="' + (a === cur ? 'true' : 'false') + '">' + esc(a) + '</button>';
+  }).join('');
+}
+function formStand() {
+  return JSON.stringify(['zArt', 'zBeginn', 'zEnde', 'zPv', 'zPb', 'zAuftrag', 'zNotiz'].map(function (i) { return $(i).value; }));
+}
+function oeffneZeile(datum, index, vonTag) {
+  bearbeitung = { datum: datum, index: index, vonTag: !!vonTag, stand: '' };
+  var z = index !== null ? L.zeilenDesTages(speicher, datum)[index]
+    : (L.zeilenDesTages(speicher, datum).length ? L.folgeZeile(speicher, datum) : L.vorschlag(speicher, datum));
+  var i = Z.tageDerWoche(Z.wocheVonDatum(datum)).indexOf(datum);
+  $('zTitel').textContent = (index === null ? 'Neue Zeile, ' : 'Zeile, ') + KURZ[i] + ' ' + dmy(datum);
+  $('zBeginn').value = z.beginn || ''; $('zEnde').value = z.ende || '';
+  $('zPv').value = z.pause_von || ''; $('zPb').value = z.pause_bis || '';
+  $('zAuftrag').value = z.auftrag || ''; $('zNotiz').value = z.notiz || '';
+  var len = minDavon(z.pause_von || '', z.pause_bis || '');
+  setzePauseModus(!z.pause_von && !z.pause_bis ? '0' : (len === 30 || len === 45 || len === 60 ? String(len) : 'x'));
+  setzeArt(z.art || 'arbeit');
+  auftragChips();
+  $('zLoeschen').style.display = index === null ? 'none' : '';
+  $('zFehler').textContent = '';
+  $('zNotizBox').hidden = !z.notiz; $('zNotizAuf').hidden = !!z.notiz;
+  $('dlgZeile').showModal();
+  $('dlgZeile').querySelector('.inhalt').scrollTop = 0;
+  bearbeitung.stand = formStand();
+}
+function schliesseZeile(zurueck) {
+  var b = bearbeitung; bearbeitung = null;
+  if ($('dlgZeile').open) $('dlgZeile').close();
+  zeichne();
+  if (zurueck && b && b.vonTag && L.zeilenDesTages(speicher, b.datum).length) oeffneTag(b.datum);
+}
+// Schliessen ohne Speichern: nur mit Rueckfrage, wenn etwas geaendert wurde
+function versucheZuSchliessen() {
+  if (bearbeitung && bearbeitung.stand !== formStand() && !confirm('Änderungen verwerfen?')) return;
+  schliesseZeile(true);
+}
+$('dlgZeile').addEventListener('close', function () { if (bearbeitung && !this.open) schliesseZeile(true); });
+$('dlgZeile').addEventListener('cancel', function (ev) { ev.preventDefault(); versucheZuSchliessen(); });
+$('zNotizAuf').addEventListener('click', function () { $('zNotizBox').hidden = false; this.hidden = true; $('zNotiz').focus(); });
+
+// Hinweis-Meldung (Toast) ueber der Leiste
+var toastTimer = null;
+function toast(text, knopfText, aktion, ms) {
+  clearTimeout(toastTimer);
+  var t = $('toast');
+  $('toastText').textContent = text;
+  $('toastText').className = knopfText ? '' : 'haken';
+  var k = $('toastKnopf');
+  k.hidden = !knopfText;
+  k.textContent = knopfText || '';
+  k.onclick = function () { t.hidden = true; clearTimeout(toastTimer); if (aktion) aktion(); };
+  t.hidden = false;
+  toastTimer = setTimeout(function () { t.hidden = true; }, ms);
+}
+function speichereZeile() {
+  var z = { art: $('zArt').value, beginn: $('zBeginn').value, ende: $('zEnde').value, pause_von: $('zPv').value,
+    pause_bis: $('zPb').value, auftrag: $('zAuftrag').value, notiz: $('zNotiz').value };
+  var r = L.speichereZeileGeprueft(speicher, bearbeitung.datum, bearbeitung.index, z);
+  if (!r.ok) {
+    var m = [];
+    r.meldungen.forEach(function (x) { x = L.menschlich(x); if (m.indexOf(x) < 0) m.push(x); });
+    $('zFehler').textContent = m.join(' '); return;
+  }
+  sichern(); schliesseZeile(false); toast('Gespeichert', null, null, 2000);
+}
+$('zArten').addEventListener('click', function (ev) { var b = ev.target.closest('.chip'); if (b) setzeArt(b.dataset.art); });
+$('zPausen').addEventListener('click', function (ev) {
+  var b = ev.target.closest('.chip'); if (!b) return;
+  setzePauseModus(b.dataset.pause); pauseAnwenden(); live();
+});
+['zBeginn', 'zEnde'].forEach(function (id) {
+  $(id).addEventListener('input', function () { pauseAnwenden(); live(); });
+});
+['zPv', 'zPb'].forEach(function (id) {
+  $(id).addEventListener('input', function () { if (pauseModus !== 'x') setzePauseModus('x'); live(); });
+});
+$('zAuftrag').addEventListener('input', auftragChips);
+$('zAuftragChips').addEventListener('click', function (ev) {
+  var b = ev.target.closest('.chip'); if (!b) return;
+  $('zAuftrag').value = $('zAuftrag').value.trim() === b.dataset.auftrag ? '' : b.dataset.auftrag;
+  auftragChips();
+});
+$('zSpeichern').addEventListener('click', speichereZeile);
+$('formZeile').addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && ev.target.tagName === 'INPUT') speichereZeile(); });
+$('zAbbrechen').addEventListener('click', versucheZuSchliessen);
+$('zLoeschen').addEventListener('click', function () {
+  var d = bearbeitung.datum, alt = L.zeilenDesTages(speicher, d)[bearbeitung.index];
+  if (!alt) return;
+  var kopie = JSON.parse(JSON.stringify(alt));
+  L.loescheZeile(speicher, d, bearbeitung.index); sichern(); schliesseZeile(false);
+  toast('Zeile gelöscht', 'Rückgängig', function () {
+    L.speichereZeile(speicher, d, null, kopie); sichern(); zeichne();
+  }, 5000);
+});
+
+// ---------- Woche im Detail / Uebertrag ----------
+$('btnSumme').addEventListener('click', function () { $('uebFehler').textContent = ''; $('dlgSumme').showModal(); });
+$('sumZu').addEventListener('click', function () { $('dlgSumme').close(); });
 $('uebertrag').addEventListener('change', function () {
   var r = L.setzeUebertrag(speicher, woche, $('uebertrag').value);
   $('uebFehler').textContent = r.ok ? '' : r.meldung;
@@ -334,11 +642,31 @@ $('eDatei').addEventListener('change', function () {
 });
 
 // ---------- Wochen-Navigation ----------
-$('prev').addEventListener('click', function () { woche = Z.verschiebeWoche(woche, -1); $('uebFehler').textContent = ''; zeichne(); });
-$('next').addEventListener('click', function () { woche = Z.verschiebeWoche(woche, 1); $('uebFehler').textContent = ''; zeichne(); });
+function geheWoche(schritt) { woche = Z.verschiebeWoche(woche, schritt); $('uebFehler').textContent = ''; zeichne(); }
+$('prev').addEventListener('click', function () { geheWoche(-1); });
+$('next').addEventListener('click', function () { geheWoche(1); });
 $('heute').addEventListener('click', function () { woche = Z.wocheVonDatum(Z.datumText(new Date())); zeichne(); });
 
-// ---------- Senden (AP3) ----------
+// Wischen: nur waagrecht, ab 60 px
+(function () {
+  var karte = $('karte'), x0 = 0, y0 = 0, x1 = 0, y1 = 0, aktiv = false;
+  karte.addEventListener('touchstart', function (ev) {
+    if (ev.touches.length !== 1) { aktiv = false; return; }
+    aktiv = true; x0 = x1 = ev.touches[0].clientX; y0 = y1 = ev.touches[0].clientY;
+  }, { passive: true });
+  karte.addEventListener('touchmove', function (ev) {
+    if (!aktiv || !ev.touches.length) return;
+    x1 = ev.touches[0].clientX; y1 = ev.touches[0].clientY;
+  }, { passive: true });
+  karte.addEventListener('touchend', function () {
+    if (!aktiv) return; aktiv = false;
+    var dx = x1 - x0, dy = y1 - y0;
+    if (Math.abs(dx) >= 60 && Math.abs(dx) > 1.5 * Math.abs(dy)) geheWoche(dx < 0 ? 1 : -1);
+  }, { passive: true });
+  karte.addEventListener('touchcancel', function () { aktiv = false; }, { passive: true });
+}());
+
+// ---------- Senden ----------
 $('btnSenden').addEventListener('click', function () {
   if (!L.istEingerichtet(speicher)) { oeffneEinst(); return; }
   if (window.Senden) window.Senden.oeffne();
@@ -354,8 +682,13 @@ window.Senden = (function () {
     var gesendet = Z.zeitpunktText(new Date());
     var d = L.erzeugeWochendatei(speicher, woche, gesendet);
     aktuell = { name: d.name, text: d.text, w: d.woche, gesendet: gesendet };
+    var r = L.rechneWoche(speicher, woche);
+    $('dTitel').textContent = 'Woche ' + wocheNr() + ' an das Büro senden';
+    $('dSumme').textContent = 'Ist ' + r2(r.ist) + ', Soll ' + r2(r.soll) + ', Saldo inkl. Übertrag ' + sg(r.saldoMitUebertrag);
     $('dName').textContent = d.name;
     $('dVorschau').textContent = d.text;
+    $('vorschauBox').open = false;
+    $('stempel').hidden = true;
     var warn = [];
     if (!L.hatEintraege(speicher, woche)) warn.push('Diese Woche hat noch keine Einträge.');
     var sonntag = Z.tageDerWoche(woche)[6];
@@ -379,8 +712,11 @@ window.Senden = (function () {
   }
 
   function merke(weg) {
-    speicher.gesendet[woche] = aktuell.gesendet; sichern(); zeichne();
+    L.merkeGesendet(speicher, woche, aktuell.gesendet); sichern(); zeichne();
     status(weg);
+    $('stempelText').textContent = 'Gesendet, ' + stempelText(aktuell.gesendet);
+    var s = $('stempel');
+    s.hidden = false; s.classList.remove('neu'); void s.offsetWidth; s.classList.add('neu');
   }
 
   function ersatzweg() {

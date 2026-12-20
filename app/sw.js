@@ -1,5 +1,5 @@
 // Offline-Speicher der App. Bei jeder Aenderung an den Dateien VERSION erhoehen.
-var VERSION = 'zeit-app-3';
+var VERSION = 'zeit-app-4';
 var DATEIEN = ['./', './index.html', './app-logik.js', '../zeitformat.js', './manifest.webmanifest',
   './icon.svg', './icon-180.png', './icon-192.png', './icon-512.png'];
 
