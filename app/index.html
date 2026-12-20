@@ -285,7 +285,7 @@ pre#dVorschau{margin:0;background:var(--stahl);border-radius:10px;padding:12px;f
         <div><label class="lab" for="eKuerzel">Kürzel</label><input id="eKuerzel" autocapitalize="characters" maxlength="5" placeholder="z. B. RI"></div>
         <div><label class="lab" for="eSoll">Tagessoll (Std.)</label><input id="eSoll" inputmode="decimal" placeholder="8.4"></div>
       </div>
-      <div><label class="lab" for="eMail">Mail-Adresse Büro (für «Woche senden»)</label><input id="eMail" type="email" autocomplete="email" placeholder="freiwillig"></div>
+      <div><label class="lab" for="eMail">Empfänger-Adresse (Büro)</label><input id="eMail" type="email" autocomplete="email" placeholder="buero@firma.ch"></div>
       <hr>
       <div>
         <label class="lab" for="eDatei">Gesendete Wochendatei wieder einlesen (z. B. nach Handywechsel)</label>
@@ -314,9 +314,11 @@ pre#dVorschau{margin:0;background:var(--stahl);border-radius:10px;padding:12px;f
       <div class="stempel" id="stempel" hidden><div class="rund" aria-hidden="true"></div><div class="st" id="stempelText"></div></div>
       <div class="status" id="dStatus" role="status"></div>
       <p class="klein zink" id="dHilfe">Im Teilen-Menü die Mail-App wählen, die Adresse des Büros eintragen und senden.</p>
+      <p class="klein" id="dEmpf" hidden>Empfänger: Feld antippen → Einfügen<br><b id="dEmpfAdr"></b></p>
     </div>
     <div class="fuss">
       <button type="button" class="haupt" id="dTeilen" autofocus>Senden …</button>
+      <button type="button" class="zweit klein" id="dOhne" hidden>Ohne Anhang senden</button>
       <button type="button" class="zweit" id="dZu">Schliessen</button>
     </div>
   </div>
@@ -695,6 +697,9 @@ window.Senden = (function () {
     if (Z.datumText(new Date()) < sonntag) warn.push('Die Woche ist noch nicht zu Ende. Senden ist trotzdem möglich; eine spätere Datei ersetzt diese.');
     $('dWarnung').textContent = warn.join(' ');
     status('');
+    var adr = speicher.einstellungen.mail || '';
+    $('dEmpf').hidden = !adr; $('dEmpfAdr').textContent = adr;
+    $('dOhne').hidden = !adr; $('dOhne').textContent = 'Ohne Anhang an ' + adr + ' senden';
     $('dlgSenden').showModal();
   }
 
@@ -733,6 +738,11 @@ window.Senden = (function () {
     if (!aktuell) return;
     var f = teilbareDatei();
     if (!f) { ersatzweg(); return; }
+    // Empfaenger in die Zwischenablage (nicht abwarten, damit die Benutzergeste gilt)
+    var adr = speicher.einstellungen.mail || '';
+    if (adr) {
+      try { var p = navigator.clipboard && navigator.clipboard.writeText(adr); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    }
     // navigator.share muss direkt im Klick aufgerufen werden (Handy-Regel)
     navigator.share({ files: [f], title: betreff(aktuell.w), text: kurztext(aktuell.w) }).then(function () {
       merke('Übergeben an das Teilen-Menü (' + f.name + '). Bitte prüfen, ob die Mail wirklich gesendet wurde.');
@@ -740,6 +750,14 @@ window.Senden = (function () {
       if (e && e.name === 'AbortError') status('Abgebrochen. Es wurde nichts gesendet.');
       else ersatzweg();
     });
+  }
+
+  function ohneAnhang() {
+    if (!aktuell) return;
+    var an = speicher.einstellungen.mail || '';
+    if (!an) return;
+    api._oeffneLink('mailto:' + encodeURIComponent(an).replace(/%40/g, '@') + '?subject=' + encodeURIComponent(betreff(aktuell.w)) + '&body=' + encodeURIComponent(aktuell.text.replace(/\r?\n/g, '\r\n')));
+    merke('Mail ohne Anhang geöffnet. Der Wochenzettel steht im Mailtext. Bitte die Mail senden.');
   }
 
   var api = {
@@ -753,6 +771,7 @@ window.Senden = (function () {
     _oeffneLink: function (u) { location.href = u; }
   };
   $('dTeilen').addEventListener('click', teilen);
+  $('dOhne').addEventListener('click', ohneAnhang);
   $('dZu').addEventListener('click', function () { $('dlgSenden').close(); });
   return api;
 }());

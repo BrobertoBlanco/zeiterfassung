@@ -69,7 +69,7 @@
     if (!name) m.push('Bitte den vollen Namen eintragen.');
     if (!/^[A-Z]{1,5}$/.test(kuerzel)) m.push('Das Kürzel besteht aus 1 bis 5 Buchstaben A–Z, z. B. RI.');
     if (soll === null || soll < 0 || soll > 24) m.push('Das Tagessoll muss eine Zahl zwischen 0 und 24 sein, z. B. 8.4.');
-    if (mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) m.push('Die Mail-Adresse des Büros sieht nicht richtig aus.');
+    if (mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) m.push('Die Empfänger-Adresse sieht nicht richtig aus (Beispiel: buero@firma.ch).');
     return { ok: m.length === 0, meldungen: m, werte: { name: name, kuerzel: kuerzel, tagessoll: soll, mail: mail } };
   }
 
